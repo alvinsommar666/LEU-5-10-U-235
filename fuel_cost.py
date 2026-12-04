@@ -12,9 +12,7 @@ l_fab = 0.005   #Fabrication loss factor
 p_U = 200             #[$/kgU], Uranium price
 p_conv = 20           #[$/kgU feed], Conversion price 
 p_SWU_leu = 160       #[$/SWU], Enrichment price for LEU 
-p_SWU_leu_plus = 210  #[$/SWU], Enrichment price for LEU+ 
-p_fab_base = 350      #[$/kgU product], Base fuel fabrication cost 
-dp_ba_per_pct = 15    #[$/kgU], Incremental burnable absorber/zoning cost per % above 5% 
+p_SWU_leu_plus = 210  #[$/SWU], Enrichment price for LEU+  
 c_lic_pkg_amort = 10  #[$/kgU], Amortized licensing & package recertification cost 
 p_trans_fresh = 15    #[$/kgU], Fresh fuel transport cost 
 
@@ -100,7 +98,19 @@ def fuel_cycle_cost(xp: float, reactor_type: str = 'BWR', cycle_months: float):
     SWU_leu_plus = SWU_tot - SWU_leu
 
   #---------------------------------------------
-  #            FUEL COSTS BY STAGE
+  #            FUEL COSTS
   #---------------------------------------------
-  
+
+  yield_conv_fab = (1.0 - l_conv) * (1.0 - l_fab)
+
+  c_u = FP * (p_U / yield_conv_fab)
+  c_conv = FP * (p_conv / yield_conv_fab)
+  c_enr = (SWU_leu * p_SWU_leu + SWU_leu_plus * p_SWU_leu_plus) / (1.0 - l_fab)
+
+  pct_above_5 = max(0.0, (xp - 0.05) * 100.0)
+  dp_ba = dp_ba_per_pct * pct_above_5
+  c_lic = c_lic_pkg_amort if xp > 0.05 else 0.0
+  c_fab = p_fab_base + dp_ba + c_lic
+
+  c_front_total = c_u + c_conv + c_enr + c_fab + p_trans_fresh
   
