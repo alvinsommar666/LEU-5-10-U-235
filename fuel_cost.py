@@ -113,4 +113,100 @@ def fuel_cycle_cost(xp: float, reactor_type: str = 'BWR', cycle_months: float):
   c_fab = p_fab_base + dp_ba + c_lic
 
   c_front_total = c_u + c_conv + c_enr + c_fab + p_trans_fresh
+
+  #------------------------------------------------------------------
+  # SWEDISH BACK-END COSTS (Kärnavfallsfonden + SKB Assembly Scaling)
+  #------------------------------------------------------------------
+
+  e_elec_per_kgu = 24.0 * b_d * eta_th  # MWh_e / kgU
+
+  # Statutory Kärnavfallsfonden fee (4 öre/kWh = 40 SEK/MWh)
+  fee_mwh_usd = (karnavfallsfond_ore_kwh * 10.0) / sek_per_usd
+  c_fund_kgu = fee_mwh_usd * e_elec_per_kgu
+
+  # Assembly-dependent SKB handling/KBS-3 canister cost + high-burnup heat penalty
+  excess_burnup = max(0.0, b_d - 50.0)
+  c_skb_assy_kgu = (p_skb_canister_assy / m_u_assy) + (
+    dp_heat_per_gwd * excess_burnup
+    )
+
+  c_back_total = c_fund_kgu + c_skb_assy_kgu
+  c_total_kgu = c_front_total + c_back_total
+
+  #------------------------------------------------------------------
+  #                   LEVELIZED FUEL CYCLE COST                                               
+  #------------------------------------------------------------------
+
+  fcc_direct = c_total_kgu / e_elec_per_kgu
+
+  total_cycle_days = cycle_days + d_outage
+  residence_years = (n_batches * total_cycle_days) / 365.25
+
+  # Front-end paid upfront; assembly/canister disposal discounted at back-end;
+  # Kärnavfallsfonden is paid continuously as electricity is generated.
+  pv_front_and_canister = c_front_total * (
+      (1.0 + discount_rate) ** lead_time_front
+      ) + c_skb_assy_kgu * (
+      (1.0 + discount_rate) ** -(residence_years + lag_time_back)
+    )
+
+  if discount_rate > 0 and residence_years > 0:
+      annuity_factor = (
+        1.0 - (1.0 + discount_rate) ** -residence_years
+        ) / discount_rate
+      pv_energy = (e_elec_per_kgu / residence_years) * annuity_factor
+  else:
+      pv_energy = e_elec_per_kgu
+
+    lfcc = (pv_front_and_canister / pv_energy) + fee_mwh_usd
+  
+  #------------------------------------------------------------------
+  # SINGLE-CYCLE OUTAGE & NORD POOL REPLACEMENT POWER COST [$/MWh_e]
+  #------------------------------------------------------------------
+  p_elec_mw = p_th * eta_th
+    mwh_per_cycle = p_elec_mw * 24.0 * cycle_days * cf_in_cycle
+
+    lost_mwh_outage = p_elec_mw * 24.0 * d_outage
+    c_lost_margin = lost_mwh_outage * (p_elec_nordpool - vom)
+    dc_outage = (c_outage_om + c_lost_margin) / mwh_per_cycle
+
+    return {
+        "reactor": f"Swedish {rtype}",
+        "enrichment_pct": round(x_p * 100.0, 2),
+        "cycle_months": cycle_months,
+        "n_batches": n_batches,
+        "reload_batch_tU": round(m_batch / 1000.0, 2),
+        "assemblies_reloaded": round(m_batch / m_u_assy),
+        "discharge_burnup_gwd_tu": round(b_d, 2),
+        "min_enrichment_needed_pct": round(x_p_min_required * 100.0, 2),
+        "reactivity_feasible": reactivity_feasible,
+        "front_end_mwh": round((c_front_total / e_elec_per_kgu), 2),
+        "back_end_mwh": round((c_back_total / e_elec_per_kgu), 2),
+        "lfcc_mwh": round(lfcc, 2),
+        "outage_cost_mwh": round(dc_outage, 2),
+        "total_effective_mwh": round(lfcc + dc_outage, 2),
+    }  
+
+# --- Run Baseline (3.8%, 12-mo) vs. LEU+ (18-mo & 24-mo) for Swedish PWR & BWR ---
+if __name__ == "__main__":
+    scenarios = [
+        # Swedish BWR (Forsmark 3 / Oskarshamn 3 class)
+        ("BWR", 0.038, 12),   #Baseline 12-month cycle
+        ("BWR", 0.05, 18),    #5% enrichment LEU+ 18-month cycle
+        ("BWR", 0.05, 24),    #5% enrichment LEU+ 24-month cycle
+        ("BWR", 0.1, 18),     #10% enrichment LEU+ 18-month cycle
+        ("BWR", 0.1, 24),     #10% enrichment LEU+ 24-month cycle
+        # Swedish PWR (Ringhals 3/4 class)
+        ("PWR", 0.038, 12),   #Baseline 12-month cycle
+        ("PWR", 0.05, 18),    #5% enrichment LEU+ 18-month cycle
+        ("PWR", 0.05, 24),    #5% enrichment LEU+ 24-month cycle
+        ("PWR", 0.1, 24),     #10% enrichment LEU+ 18-month cycle
+        ("PWR", 0.1, 24),     #10% enrichment LEU+ 24-month cycle
+    ]
+
+    for rtype, x_p, months in scenarios:
+        res = fuel_cycle_cost(
+            xp=x_p, cycle_months=months, reactor_type=rtype
+        )
+        print(res)
   
