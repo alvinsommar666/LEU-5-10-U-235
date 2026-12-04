@@ -22,33 +22,45 @@ karnavfallsfond_ore_kwh: float = 4  #[öre/kWh] Statutory Nuclear Waste Fund fee
 p_skb_canister_assy: float = 95000  #[$] Marginal SKB copper canister/handling cost per spent assembly
 dp_heat_per_gwd: float = 0.6        #[$/kgU/GWd] Interim Clab cooling / decay heat penalty above 50 GWd/tU
 
-def fuel_cycle_cost(xp: float, reactor_type: str = 'BWR', cycle_months: float):
+#Reactor Physics & Nordic Market Parameters
+burnup_slope_a: float = 1120.0      #[MWd/kgU] Linear reactivity slope 'a' per unit enrichment
+burnup_intercept_x0: float = 0.011  #[-] Zero-burnup intercept enrichment 'x0'
+cf_in_cycle: float = 0.97           #[-] In-cycle capacity factor (excluding outage)
+d_outage: float = 24.0              #[days] Planned refuelling outage duration
+c_outage_om: float = 14e6           #[$] Fixed outage O&M cost per refuelling
+p_elec_nordpool: float = 55.0       #[$/MWh_e] Nord Pool electricity / replacement power price
+vom: float = 3.5                    #[$/MWh_e] Non-fuel variable O&M
+discount_rate: float = 0.05         #[-] Real annual discount rate
+lead_time_front: float = 1.5        #[years] Front-end lead time before irradiation
+lag_time_back: float = 5.0          #[years] Back-end lag time after discharge
+
+def fuel_cycle_cost(xp: float, cycle_months: float, reactor_type: str = 'BWR'):
 
   rtype = reactor_type.upper()
 
   #---------------------------------------------
   #        PLANT PARAMETERS (BWR VS PWR)
   #---------------------------------------------
-    if rtype == "BWR":
-        # Calibrated to Forsmark 3 / Oskarshamn 3 class (3300 MW_th baseline from notebook)
-        m_core = 126000  #[kgU] (700 assemblies)
-        m_u_assy = 180  #[kgU/assembly]
-        p_th = 3300  #[MW_th]
-        eta_th = 0.365  # ~1205 MW_e net
-        p_fab_base =  385  #[$], BWR channels + Gd2O3 rods
-        dp_ba_per_pct = 18  # Higher Gd2O3 zoning in BWR
-        n_batches = 5 if cycle_months <= 12.0 else 3
-    elif rtype == "PWR":
-        # Calibrated to Ringhals 3 / 4 class (Westinghouse 3-loop)
-        m_core = 72000  #[kgU] (157 assemblies)
-        m_u_assy = 458.6  #[kgU/assembly]
-        p_th = 3150.0  #[MW_th]
-        eta_th = 0.352  # ~1109 MW_e net
-        p_fab_base = 330.0  # PWR 17x17 assembly
-        dp_ba_per_pct = 14.0  # Soluble boron + IFBA/Gd
-        n_batches = 4 if cycle_months <= 12.0 else 3
-    else:
-        raise ValueError("reactor_type must be 'BWR' or 'PWR'")
+  if rtype == "BWR":
+      # Calibrated to Forsmark 3 / Oskarshamn 3 class (3300 MW_th baseline from notebook)
+      m_core = 126000  #[kgU] (700 assemblies)
+      m_u_assy = 180  #[kgU/assembly]
+      p_th = 3300  #[MW_th]
+      eta_th = 0.365  # ~1205 MW_e net
+      p_fab_base =  385  #[$], BWR channels + Gd2O3 rods
+      dp_ba_per_pct = 18  # Higher Gd2O3 zoning in BWR
+      n_batches = 5 if cycle_months <= 12.0 else 3
+  elif rtype == "PWR":
+      # Calibrated to Ringhals 3 / 4 class (Westinghouse 3-loop)
+      m_core = 72000  #[kgU] (157 assemblies)
+      m_u_assy = 458.6  #[kgU/assembly]
+      p_th = 3150.0  #[MW_th]
+      eta_th = 0.352  # ~1109 MW_e net
+      p_fab_base = 330.0  # PWR 17x17 assembly
+      dp_ba_per_pct = 14.0  # Soluble boron + IFBA/Gd
+      n_batches = 4 if cycle_months <= 12.0 else 3
+  else:
+      raise ValueError("reactor_type must be 'BWR' or 'PWR'")
 
 
   #---------------------------------------------
@@ -61,10 +73,10 @@ def fuel_cycle_cost(xp: float, reactor_type: str = 'BWR', cycle_months: float):
   b_d = (p_th * cf_in_cycle * cycle_days) / m_batch
 
   # Minimum enrichment required under linear reactivity theory
-    xp_min_required = burnup_intercept_x0 + (
-        b_d * (n_batches + 1.0)
-    ) / (2.0 * n_batches * burnup_slope_a)
-    reactivity_feasible = xp >= xp_min_required
+  xp_min_required = burnup_intercept_x0 + (
+      b_d * (n_batches + 1.0)
+  ) / (2.0 * n_batches * burnup_slope_a)
+  reactivity_feasible = xp >= xp_min_required
 
   #---------------------------------------------
   #        MASS BALANCE & SEPARATION WORK
@@ -158,34 +170,34 @@ def fuel_cycle_cost(xp: float, reactor_type: str = 'BWR', cycle_months: float):
   else:
       pv_energy = e_elec_per_kgu
 
-    lfcc = (pv_front_and_canister / pv_energy) + fee_mwh_usd
+  lfcc = (pv_front_and_canister / pv_energy) + fee_mwh_usd
   
   #------------------------------------------------------------------
   # SINGLE-CYCLE OUTAGE & NORD POOL REPLACEMENT POWER COST [$/MWh_e]
   #------------------------------------------------------------------
   p_elec_mw = p_th * eta_th
-    mwh_per_cycle = p_elec_mw * 24.0 * cycle_days * cf_in_cycle
+  mwh_per_cycle = p_elec_mw * 24.0 * cycle_days * cf_in_cycle
 
-    lost_mwh_outage = p_elec_mw * 24.0 * d_outage
-    c_lost_margin = lost_mwh_outage * (p_elec_nordpool - vom)
-    dc_outage = (c_outage_om + c_lost_margin) / mwh_per_cycle
+  lost_mwh_outage = p_elec_mw * 24.0 * d_outage
+  c_lost_margin = lost_mwh_outage * (p_elec_nordpool - vom)
+  dc_outage = (c_outage_om + c_lost_margin) / mwh_per_cycle
 
-    return {
-        "reactor": f"Swedish {rtype}",
-        "enrichment_pct": round(x_p * 100.0, 2),
-        "cycle_months": cycle_months,
-        "n_batches": n_batches,
-        "reload_batch_tU": round(m_batch / 1000.0, 2),
-        "assemblies_reloaded": round(m_batch / m_u_assy),
-        "discharge_burnup_gwd_tu": round(b_d, 2),
-        "min_enrichment_needed_pct": round(x_p_min_required * 100.0, 2),
-        "reactivity_feasible": reactivity_feasible,
-        "front_end_mwh": round((c_front_total / e_elec_per_kgu), 2),
-        "back_end_mwh": round((c_back_total / e_elec_per_kgu), 2),
-        "lfcc_mwh": round(lfcc, 2),
-        "outage_cost_mwh": round(dc_outage, 2),
-        "total_effective_mwh": round(lfcc + dc_outage, 2),
-    }  
+  return {
+      "reactor": f"Swedish {rtype}",
+      "enrichment_pct": round(xp * 100.0, 2),
+      "cycle_months": cycle_months,
+      "n_batches": n_batches,
+      "reload_batch_tU": round(m_batch / 1000.0, 2),
+      "assemblies_reloaded": round(m_batch / m_u_assy),
+      "discharge_burnup_gwd_tu": round(b_d, 2),
+      "min_enrichment_needed_pct": round(xp_min_required * 100.0, 2),
+      "reactivity_feasible": reactivity_feasible,
+      "front_end_mwh": round((c_front_total / e_elec_per_kgu), 2),
+      "back_end_mwh": round((c_back_total / e_elec_per_kgu), 2),
+      "lfcc_mwh": round(lfcc, 2),
+      "outage_cost_mwh": round(dc_outage, 2),
+      "total_effective_mwh": round(lfcc + dc_outage, 2),
+  }  
 
 # --- Run Baseline (3.8%, 12-mo) vs. LEU+ (18-mo & 24-mo) for Swedish PWR & BWR ---
 if __name__ == "__main__":
@@ -200,7 +212,7 @@ if __name__ == "__main__":
         ("PWR", 0.038, 12),   #Baseline 12-month cycle
         ("PWR", 0.05, 18),    #5% enrichment LEU+ 18-month cycle
         ("PWR", 0.05, 24),    #5% enrichment LEU+ 24-month cycle
-        ("PWR", 0.1, 24),     #10% enrichment LEU+ 18-month cycle
+        ("PWR", 0.1, 18),     #10% enrichment LEU+ 18-month cycle
         ("PWR", 0.1, 24),     #10% enrichment LEU+ 24-month cycle
     ]
 
@@ -209,4 +221,3 @@ if __name__ == "__main__":
             xp=x_p, cycle_months=months, reactor_type=rtype
         )
         print(res)
-  
