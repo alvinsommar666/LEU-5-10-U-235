@@ -216,8 +216,37 @@ if __name__ == "__main__":
         ("PWR", 0.1, 24),     #10% enrichment LEU+ 24-month cycle
     ]
 
+    results = []
     for rtype, x_p, months in scenarios:
         res = fuel_cycle_cost(
             xp=x_p, cycle_months=months, reactor_type=rtype
         )
-        print(res)
+        results.append(res)
+
+    headers = [
+        "Reactor", "Enrich %", "Cycle (mo)", "Batches", "Batch (tU)",
+        "Assy", "Burnup (GWd/tU)", "Min Enrich %", "Feasible",
+        "Front $/MWh", "Back $/MWh", "LFCC $/MWh", "Outage $/MWh", "Total $/MWh"
+    ]
+    rows = [
+        [
+            r["reactor"], r["enrichment_pct"], r["cycle_months"], r["n_batches"],
+            r["reload_batch_tU"], r["assemblies_reloaded"], r["discharge_burnup_gwd_tu"],
+            r["min_enrichment_needed_pct"], r["reactivity_feasible"],
+            r["front_end_mwh"], r["back_end_mwh"], r["lfcc_mwh"],
+            r["outage_cost_mwh"], r["total_effective_mwh"]
+        ]
+        for r in results
+    ]
+
+    col_widths = [
+        max(len(str(h)), max(len(str(row[i])) for row in rows))
+        for i, h in enumerate(headers)
+    ]
+    fmt = " | ".join(f"{{:<{w}}}" for w in col_widths)
+    sep = "-+-".join("-" * w for w in col_widths)
+
+    print(fmt.format(*headers))
+    print(sep)
+    for row in rows:
+        print(fmt.format(*row))
