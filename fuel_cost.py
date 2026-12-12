@@ -1,4 +1,4 @@
-import numpy as np
+from math import log
 
 #Mass balance parameters
 xf = 0.00711  #Natual uranium feed enrichment
@@ -82,7 +82,7 @@ def fuel_cycle_cost(xp: float, cycle_months: float, reactor_type: str = 'BWR'):
   #        MASS BALANCE & SEPARATION WORK
   #---------------------------------------------
   def value_function(x) -> float:  #Value function V(x)
-    return (2.0 * x - 1.0) * np.log(x / (1.0 - x))
+    return (2.0 * x - 1.0) * log(x / (1.0 - x))
 
   FP = (xp - xw)/(xf - xw)      #Feed-to-product ratio (F/P)
   WP = FP - 1                   #Tails-to-product ratio (W/P)
