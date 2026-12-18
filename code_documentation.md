@@ -45,7 +45,7 @@ The function raises `ValueError` for an unsupported reactor type.
 
 ### Equation and code explanation
 
-The table explains the main equations shown in the project presentation and
+The table explains the main equations from the project source material and
 where each part appears in `fuel_cost.py`.
 
 | Model step | Equation or idea | Code variables |
@@ -112,16 +112,18 @@ to uranium and enrichment prices in the same run.
 
 ## Sources relevant to the model
 
-The following sources from the presentation are relevant to the model
+The following sources from the project source material are relevant to the model
 equations or input values.
 
-| Source named in the presentation | Exact source / publication | Model use |
+| Source named in the source material | Exact source / publication | Model use |
 |---|---|---|
-| KSU (2015), `Reaktorfysik (E-104)` | | Reactor physics equations and linear reactivity model. |
-| Cameco via ANS | | Uranium-price reference of about 86 $/lb U3O8, approximately 225 $/kgU, July 2026. |
-| U.S. EIA (2026) | | Average SWU price paid by U.S. operators in 2025: 108.70 $/SWU. |
-| Riksgälden (2026) | | Proposed Swedish waste-fund fees for 2027-2029. |
-| Ekonomistyrning för ingenjörer | | Annuitet och kalkylränta. |
+| American Nuclear Society (2026) | American Nuclear Society (2026) *Nuclear News*, 5 August 2026. Uranium spot price from Cameco and U.S. EIA enrichment-price data. | Uranium- and SWU-price context. |
+| Ax, Johansson and Kullvén (2015) | Ax, C., Johansson, C. and Kullvén, H. (2015) *Den nya ekonomistyrningen*. 5th edn. Stockholm: Liber. | Discount rate and annuity factor. |
+| Driscoll, Downar and Pilat (1990) | Driscoll, M.J., Downar, T.J. and Pilat, E.E. (1990) *The Linear Reactivity Model for Nuclear Fuel Management*. La Grange Park, IL: American Nuclear Society. | Linear reactivity model. |
+| KSU (2015) | KSU (2015) *Reaktorfysik (E-104)*. Kärnkraftsäkerhet och Utbildning AB. | Reactor physics equations and linear reactivity model. |
+| Nordlund (2012) | Nordlund, A. (comp.) (2012) *Introduction to Nuclear Reactors*. Revised edn. Göteborg: Chalmers University of Technology. | Burnup and reactivity. |
+| Riksgälden (2026) | Riksgälden (2026) *Remiss av kärnavfallsavgifter och säkerhetsbelopp för 2027-2029*. Stockholm: Riksgälden. | Proposed Swedish waste-fund fees. |
+| Ekonomistyrning för ingenjörer | Course lecture notes. | Annuitet och kalkylränta. |
 
 ## Important limitations
 

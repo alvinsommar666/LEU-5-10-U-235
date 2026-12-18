@@ -18,3 +18,7 @@ and its effect on the results.
 | 2026-12-04 | `4a75230` | alvinsommar666 | Added the PDF presentation. | Publish the supporting project presentation. | Added a PDF reference document. |
 | 2026-12-12 | `a973904` | Daniel Ingemarsson | Added one-at-a-time uranium and LEU+ SWU sensitivity analysis. | Test how price assumptions affect LFCC. | Added sensitivity tables and removed the NumPy dependency. |
 | 2026-12-12 | `41fee9b` | Daniel Ingemarsson | Added the updated presentation. | Publish the latest presentation. | Added the updated PPTX reference document. |
+| 2026-12-18 | `1eb0bb8` | Daniel Ingemarsson | Expanded project and model documentation. | Make the README and code documentation more complete. | Added file descriptions, scenarios, cost metrics, scope, inputs, calculation flow, and outputs. |
+| 2026-12-18 | `63471dc` | Daniel Ingemarsson | Documented model equations and sources. | Explain the equations and link them to the code and source material. | Added an equation/code table and model-source references. |
+| 2026-12-18 | `f39c003` | Daniel Ingemarsson | Removed old presentation files. | Remove obsolete presentation files and the old Git ignore file. | Removed the old PDF, old PPTX, and `.gitignore`. |
+| 2026-12-18 | `25fa3eb` | Daniel Ingemarsson | Added the final presentation with updated content. | Publish the final project presentation. | Added `NuclearPower_done.pptx`. |

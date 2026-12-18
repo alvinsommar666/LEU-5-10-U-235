@@ -10,8 +10,7 @@ reactivity feasibility, fuel-cycle cost, outage cost, and total effective cost.
 - `sensitivity_analysis.py` varies uranium and LEU+ SWU prices.
 - `code_documentation.md` explains the model inputs, calculations, and outputs.
 - `IMPROVEMENT_LOG.md` records the purpose and effect of project commits.
-- `Nuclear Power - Higher enrichment fin.pptx` and the PDF contain the
-  project presentation.
+- `NuclearPower_done.pptx` contains the finished project presentation.
 
 ## Run
 
