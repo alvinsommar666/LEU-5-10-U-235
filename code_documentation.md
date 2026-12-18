@@ -43,6 +43,45 @@ The function raises `ValueError` for an unsupported reactor type.
 7. Discount front-end and back-end costs and calculate LFCC.
 8. Calculate the single-cycle outage and replacement-power cost.
 
+### Equation and code explanation
+
+The table explains the main equations shown in the project presentation and
+where each part appears in `fuel_cost.py`.
+
+| Model step | Equation or idea | Code variables |
+|---|---|---|
+| Reload batch mass | `m_batch = m_core / n_batches` | `m_core`, `n_batches`, `m_batch` |
+| Discharge burnup | `B_d = P_th * cf * cycle_days / m_batch` | `p_th`, `cf_in_cycle`, `cycle_days`, `m_batch`, `b_d` |
+| Minimum enrichment | `x_p,min = x_0 + B_d * (n_batches + 1) / (2 * n_batches * a)` | `burnup_intercept_x0`, `burnup_slope_a`, `xp_min_required` |
+| Feed-to-product ratio | `F/P = (x_p - x_w) / (x_f - x_w)` | `xp`, `xw`, `xf`, `FP` |
+| Tails-to-product ratio | `W/P = F/P - 1` | `FP`, `WP` |
+| Value function | `V(x) = (2x - 1) * ln(x / (1 - x))` | `value_function(x)` |
+| Separation work | `SWU/P = V(x_p) + (W/P)V(x_w) - (F/P)V(x_f)` | `SWU_tot`, `SWU_leu`, `SWU_leu_plus` |
+| Uranium cost | `C_U = (F/P) * uranium_price / ((1-l_conv)(1-l_fab))` | `FP`, `p_U`, `yield_conv_fab`, `c_u` |
+| Conversion cost | `C_conv = (F/P) * conversion_price / (1-l_conv)` | `FP`, `p_conv`, `c_conv` |
+| Enrichment cost | `C_enr = (SWU/P) * SWU_price / (1-l_fab)` | `SWU_leu`, `SWU_leu_plus`, `p_SWU_leu`, `p_SWU_leu_plus`, `c_enr` |
+| Burnable absorber cost | `C_BA = cost_per_pct * pct_above_5`, or zero at or below 5% | `dp_ba_per_pct`, `pct_above_5`, `dp_ba` |
+| Front-end cost | `C_front = C_U + C_conv + C_enr + C_fab + transport` | `c_front_total` |
+| Electric energy per kgU | `E_e = 24 * B_d * eta_th` | `b_d`, `eta_th`, `e_elec_per_kgu` |
+| Waste-fund fee | `fee = (4 ore/kWh * 10) / SEK_per_USD` | `karnavfallsfond_ore_kwh`, `sek_per_usd`, `fee_mwh_usd` |
+| SKB cost | `C_SKB = assembly_cost / assembly_mass + excess_burnup * penalty` | `p_skb_canister_assy`, `m_u_assy`, `dp_heat_per_gwd`, `c_skb_assy_kgu` |
+| Residence time | `T_res = (cycle_days + outage_days) * n_batches / 365.25` | `cycle_days`, `d_outage`, `n_batches`, `residence_years` |
+| Annuity factor | `AF = (1 - (1+r)^(-T_res)) / r` | `discount_rate`, `residence_years`, `annuity_factor` |
+| Present-value energy | `PV_energy = (E_e / T_res) * AF` | `e_elec_per_kgu`, `pv_energy` |
+| Levelized fuel-cycle cost | `LFCC = PV_front_and_SKB / PV_energy + waste_fund_fee` | `pv_front_and_canister`, `pv_energy`, `fee_mwh_usd`, `lfcc` |
+| Outage cost | `C_outage = (fixed_O&M + lost_energy * (Nord_Pool - VOM)) / cycle_energy` | `c_outage_om`, `c_lost_margin`, `mwh_per_cycle`, `dc_outage` |
+
+### Sources for annuity and discount rate
+
+The annuity factor and discount-rate method used for `T_res`, `r` and `AF`
+should be cited as follows in Harvard format:
+
+- Ax, C., Johansson, C. and Kullvén, H. (2015) *Den nya ekonomistyrningen*.
+  5th edn. Stockholm: Liber.
+- Ekonomistyrning för ingenjörer (n.d.) [Lecture notes].
+
+The in-text reference to the book is `(Ax et al., 2015)`.
+
 ### Output fields
 
 `fuel_cycle_cost()` returns a dictionary with:
@@ -70,6 +109,19 @@ This keeps the sensitivity cases independent.
 
 The script prints LFCC tables for every scenario. It does not combine changes
 to uranium and enrichment prices in the same run.
+
+## Sources relevant to the model
+
+The following sources from the presentation are relevant to the model
+equations or input values.
+
+| Source named in the presentation | Exact source / publication | Model use |
+|---|---|---|
+| KSU (2015), `Reaktorfysik (E-104)` | | Reactor physics equations and linear reactivity model. |
+| Cameco via ANS | | Uranium-price reference of about 86 $/lb U3O8, approximately 225 $/kgU, July 2026. |
+| U.S. EIA (2026) | | Average SWU price paid by U.S. operators in 2025: 108.70 $/SWU. |
+| Riksgälden (2026) | | Proposed Swedish waste-fund fees for 2027-2029. |
+| Ekonomistyrning för ingenjörer | | Annuitet och kalkylränta. |
 
 ## Important limitations
 
